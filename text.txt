@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekong English Heroes</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(to right, #4a90e2, #50c9c3); color: white; text-align: center; margin: 0; padding: 20px; }
+        #game { max-width: 600px; margin: auto; background: rgba(255,255,255,0.1); padding: 30px; border-radius: 20px; }
+        button { background: #ff6b6b; color: white; border: none; padding: 15px 30px; margin: 10px; border-radius: 10px; font-size: 18px; cursor: pointer; }
+        button:hover { background: #ff5252; }
+        #dialogue { font-size: 24px; margin: 20px; min-height: 100px; }
+        #feedback { font-size: 20px; color: #ffd700; }
+        #score { font-size: 28px; margin: 20px; }
+        #bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.3; }
+    </style>
+</head>
+<body>
+    <img id="bg" src="https://patchadventures.com.au/wp-content/uploads/2025/01/IMG_7897-scaled-e1741769353720.jpg" alt="Mekong River">
+    <div id="game">
+        <h1>🌊 Mekong English Heroes 🌊</h1>
+        <p>ช่วยนักท่องเที่ยวที่แม่น้ำโขง พูดให้คล่อง ฟังให้เข้าใจ!</p>
+        <div id="score">⭐ Score: 0</div>
+        <div id="dialogue">กด Start เพื่อเริ่มผจญภัย!</div>
+        <button id="start">🚀 Start Quest</button>
+        <button id="listen" style="display:none;">👂 Listen</button>
+        <button id="speak" style="display:none;">🗣️ Speak Now (10s)</button>
+        <div id="feedback"></div>
+        <div id="level">Level 1/5</div>
+    </div>
+
+    <script>
+        const synth = window.speechSynthesis;
+        const SpeechRecognition = window.webkitSpeechRecognition || window.SpeechRecognition;
+        let recognition, timeout;
+        let currentLevel = 0;
+        let score = 0;
+
+        const levels = [
+            { listen: "Hello! Where are you from?", expected: ["nong khai", "thailand", "thai"] },
+            { listen: "How do I get to the Friendship Bridge?", expected: ["straight", "right", "bridge"] },
+            { listen: "What's good to eat in Nong Khai?", expected: ["sticky rice", "som tam", "food"] },
+            { listen: "What do you like to do on weekends?", expected: ["football", "play", "friends"] },
+            { listen: "Tell me about your school life.", expected: ["school", "english", "nong khai"] }
+        ];
+
+        document.getElementById('start').onclick = () => startLevel();
+        document.getElementById('listen').onclick = () => playListen();
+        document.getElementById('speak').onclick = () => startSpeak();
+
+        function startLevel() {
+            document.getElementById('dialogue').innerHTML = levels[currentLevel].listen;
+            document.getElementById('listen').style.display = 'inline';
+            document.getElementById('start').style.display = 'none';
+            document.getElementById('level').innerHTML = `Level ${currentLevel + 1}/5`;
+        }
+
+        function playListen() {
+            const utter = new SpeechSynthesisUtterance(levels[currentLevel].listen);
+            utter.lang = 'en-US';
+            utter.rate = 0.9; // ช้าสำหรับ ม.2
+            synth.speak(utter);
+            setTimeout(() => {
+                document.getElementById('speak').style.display = 'inline';
+            }, 3000);
+        }
+
+        function startSpeak() {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            recognition.onresult = (e) => {
+                const transcript = e.results[0][0].transcript.toLowerCase();
+                const conf = e.results[0][0].confidence;
+                checkAnswer(transcript, conf);
+            };
+            recognition.onerror = () => feedback('ไมค์มีปัญหา ลองอีกครั้ง!');
+            recognition.start();
+            timeout = setTimeout(() => recognition.stop(), 10000); // 10s
+        }
+
+        function checkAnswer(trans, conf) {
+            clearTimeout(timeout);
+            const expected = levels[currentLevel].expected;
+            const match = expected.some(word => trans.includes(word));
+            if (match && conf > 0.7) {
+                score += 20;
+                feedback('🎉 Excellent! Pronunciation good. +20 Stars');
+                synth.speak(new SpeechSynthesisUtterance('Great job!'));
+                nextLevel();
+            } else {
+                feedback('😅 Try again! Listen slowly next time.');
+                setTimeout(() => document.getElementById('listen').style.display = 'inline', 2000);
+            }
+            updateScore();
+        }
+
+        function nextLevel() {
+            if (currentLevel < 4) {
+                currentLevel++;
+                setTimeout(startLevel, 2000);
+            } else {
+                feedback('🏆 You Win! Total Score: ' + score + '. Share with friends!');
+            }
+            document.getElementById('speak').style.display = 'none';
+            document.getElementById('listen').style.display = 'none';
+        }
+
+        function feedback(msg) {
+            document.getElementById('feedback').innerHTML = msg;
+        }
+
+        function updateScore() {
+            document.getElementById('score').innerHTML = '⭐ Score: ' + score;
+        }
+    </script>
+</body>
+</html>
